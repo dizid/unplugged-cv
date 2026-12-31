@@ -163,7 +163,7 @@ function HeroIllustration() {
 
 export function Hero() {
   return (
-    <section className="py-16 lg:py-24 px-4">
+    <section className="overflow-hidden py-16 lg:py-24 px-4">
       <style jsx global>{`
         @keyframes float {
           0%, 100% { transform: translateY(0px); }

@@ -5,6 +5,7 @@ import ReactMarkdown from "react-markdown";
 interface StepGenerateProps {
   generatedCv: string;
   coverLetter: string;
+  error?: string;
   isGenerating: boolean;
   activeTab: "cv" | "cover-letter";
   setActiveTab: (tab: "cv" | "cover-letter") => void;
@@ -17,6 +18,7 @@ interface StepGenerateProps {
 export function StepGenerate({
   generatedCv,
   coverLetter,
+  error,
   isGenerating,
   activeTab,
   setActiveTab,
@@ -29,14 +31,29 @@ export function StepGenerate({
     <div className="space-y-6">
       <div>
         <h2 className="text-2xl font-bold mb-2 text-gray-900 dark:text-white">
-          {isGenerating ? "Generating your application..." : "Your application"}
+          {isGenerating
+            ? "Generating your application..."
+            : error
+              ? "Generation failed"
+              : "Your application"}
         </h2>
         <p className="text-gray-600 dark:text-gray-400">
           {isGenerating
             ? "This usually takes 15-30 seconds"
-            : "Review your tailored CV and cover letter"}
+            : error
+              ? "Your text is still there. Go back and try again."
+              : "Review your tailored CV and cover letter"}
         </p>
       </div>
+
+      {error && (
+        <p
+          role="alert"
+          className="p-4 rounded-lg border border-red-300 dark:border-red-800 bg-red-50 dark:bg-red-900/20 text-sm text-red-700 dark:text-red-300"
+        >
+          {error}
+        </p>
+      )}
 
       {/* Tab buttons */}
       <div className="flex gap-2">

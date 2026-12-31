@@ -38,6 +38,7 @@ function NewApplicationContent() {
   const [coverLetter, setCoverLetter] = useState("");
   const [applicationId, setApplicationId] = useState<string | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
+  const [generateError, setGenerateError] = useState("");
   const [hasPaid, setHasPaid] = useState(false);
   const [activeTab, setActiveTab] = useState<"cv" | "cover-letter">("cv");
 
@@ -52,10 +53,10 @@ function NewApplicationContent() {
 
   // Redirect to step 1 if required state is missing (e.g., after hard refresh)
   useEffect(() => {
-    if (currentStep >= 3 && !generatedCv && !isGenerating) {
+    if (currentStep >= 3 && !generatedCv && !isGenerating && !generateError) {
       router.replace("/new");
     }
-  }, [currentStep, generatedCv, isGenerating, router]);
+  }, [currentStep, generatedCv, isGenerating, generateError, router]);
 
   // Auto-populate job title and company from parsed job
   useEffect(() => {
@@ -71,8 +72,14 @@ function NewApplicationContent() {
   useEffect(() => {
     // Check test mode (enabled via ?test=<secret>)
     const urlParams = new URLSearchParams(window.location.search);
-    if (urlParams.get("test")) {
-      setHasPaid(true);
+    const testParam = urlParams.get("test");
+    if (testParam) {
+      fetch(`/api/user-status?test=${encodeURIComponent(testParam)}`)
+        .then((res) => res.json())
+        .then((data) => {
+          if (data.hasPaid) setHasPaid(true);
+        })
+        .catch(() => {});
     }
 
     // Only fetch profile if logged in
@@ -153,6 +160,7 @@ function NewApplicationContent() {
 
   const handleGenerate = useCallback(async () => {
     setIsGenerating(true);
+    setGenerateError("");
     setGeneratedCv("");
     setCoverLetter("");
     goToStep(3);
@@ -166,7 +174,8 @@ function NewApplicationContent() {
       });
 
       if (!cvResponse.ok) {
-        throw new Error("Failed to generate CV");
+        const data = await cvResponse.json().catch(() => null);
+        throw new Error(data?.error || "Failed to generate CV");
       }
 
       const reader = cvResponse.body?.getReader();
@@ -254,6 +263,7 @@ function NewApplicationContent() {
       }
     } catch (err) {
       console.error("Generation error:", err);
+      setGenerateError(err instanceof Error ? err.message : "Failed to generate CV");
     } finally {
       setIsGenerating(false);
     }
@@ -324,6 +334,7 @@ function NewApplicationContent() {
         {currentStep === 3 && (
           <StepGenerate
             generatedCv={generatedCv}
+            error={generateError}
             coverLetter={coverLetter}
             isGenerating={isGenerating}
             activeTab={activeTab}
