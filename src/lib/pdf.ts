@@ -325,6 +325,12 @@ function markdownToElements(markdown: string, doc: Document): HTMLElement[] {
       continue;
     }
 
+    // Horizontal rules (---) are layout only, never print them as text
+    if (/^([-*_])\1{2,}$/.test(trimmed)) {
+      currentList = null;
+      continue;
+    }
+
     // Headers
     if (trimmed.startsWith("### ")) {
       currentList = null;
@@ -370,14 +376,18 @@ function appendFormattedText(
   text: string,
   doc: Document
 ) {
-  // Process bold (**text**) and links [text](url)
-  const parts = text.split(/(\*\*[^*]+\*\*|\[[^\]]+\]\([^)]+\))/g);
+  // Process bold (**text**), italic (*text*) and links [text](url)
+  const parts = text.split(/(\*\*[^*]+\*\*|\*[^*\s](?:[^*]*[^*\s])?\*|\[[^\]]+\]\([^)]+\))/g);
 
   for (const part of parts) {
     if (part.startsWith("**") && part.endsWith("**")) {
       const strong = doc.createElement("strong");
       strong.textContent = part.slice(2, -2);
       parent.appendChild(strong);
+    } else if (part.length > 2 && part.startsWith("*") && part.endsWith("*")) {
+      const em = doc.createElement("em");
+      em.textContent = part.slice(1, -1);
+      parent.appendChild(em);
     } else if (part.startsWith("[") && part.includes("](")) {
       const match = part.match(/\[([^\]]+)\]\(([^)]+)\)/);
       if (match) {
